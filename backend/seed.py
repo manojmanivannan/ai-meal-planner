@@ -34,6 +34,33 @@ def get_data_dir() -> Path:
     return ETC_DATA_DIR
 
 
+def parse_bool(val: str) -> bool:
+    return val.strip().lower() in ("t", "true", "1", "yes")
+
+
+def parse_float(val: str, default: float = 0.0) -> float:
+    try:
+        return float(val.strip()) if val.strip() else default
+    except (ValueError, TypeError):
+        return default
+
+
+def parse_int(val: str, default: int = 0) -> int:
+    try:
+        return int(float(val.strip())) if val.strip() else default
+    except (ValueError, TypeError):
+        return default
+
+
+def parse_datetime(val: str):
+    if not val or not val.strip():
+        return None
+    try:
+        return datetime.fromisoformat(val.strip())
+    except (ValueError, TypeError):
+        return None
+
+
 def infer_category(name: str) -> str:
     n = name.lower()
     if any(k in n for k in ['chicken', 'egg', 'fish', 'salmon', 'prawn', 'shrimp', 'protein powder', 'tofu', 'turkey', 'meat', 'beef', 'mutton', 'paneer']):
