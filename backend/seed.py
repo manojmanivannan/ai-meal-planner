@@ -61,6 +61,56 @@ def parse_datetime(val: str):
         return None
 
 
+def parse_recipe_ids(val: str) -> list[int]:
+    """Parse PostgreSQL-style array notation like {64} or {65,98} or {}."""
+    val = val.strip().strip('"').strip("'")
+    # Remove braces
+    inner = val.strip("{}")
+    if not inner:
+        return []
+    parts = inner.split(",")
+    result = []
+    for p in parts:
+        p = p.strip()
+        if p:
+            try:
+                result.append(int(float(p)))
+            except (ValueError, TypeError):
+                pass
+    return result
+
+
+def parse_ingredients_json(raw: str) -> list[dict]:
+    """Parse the embedded JSON ingredients from recipes.csv.
+
+    The CSV uses double-doubled quotes: ""id"" instead of "id".
+    """
+    if not raw or not raw.strip():
+        return []
+
+    raw = raw.strip()
+
+    # The CSV escapes inner quotes by doubling them
+    # Replace "" with " but preserve the outer structure
+    cleaned = raw.replace('""', '"')
+
+    # Sometimes the outer quotes are present
+    if cleaned.startswith('"') and cleaned.endswith('"'):
+        cleaned = cleaned[1:-1]
+
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        # Try wrapping in array if needed
+        try:
+            if not cleaned.startswith("["):
+                cleaned = f"[{cleaned}]"
+            return json.loads(cleaned)
+        except json.JSONDecodeError:
+            print(f"  [WARN] Could not parse ingredients JSON: {raw[:80]}...")
+            return []
+
+
 def infer_category(name: str) -> str:
     n = name.lower()
     if any(k in n for k in ['chicken', 'egg', 'fish', 'salmon', 'prawn', 'shrimp', 'protein powder', 'tofu', 'turkey', 'meat', 'beef', 'mutton', 'paneer']):
